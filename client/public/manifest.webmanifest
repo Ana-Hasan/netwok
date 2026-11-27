@@ -1,0 +1,11 @@
+{
+  "name": "Netwok — Referrals, with real people",
+  "short_name": "Netwok",
+  "description": "Build your future through people who want to help.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f7f8f5",
+  "theme_color": "#1d3354",
+  "icons": [{"src":"/pwa-icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+}

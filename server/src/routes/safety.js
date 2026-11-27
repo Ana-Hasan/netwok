@@ -1,0 +1,14 @@
+import {Router} from 'express';
+import {z} from 'zod';
+import ModerationReport from '../models/ModerationReport.js';
+import UserBlock from '../models/UserBlock.js';
+import User from '../models/User.js';
+import ReferralRequest from '../models/ReferralRequest.js';
+import {requireAuth} from '../middleware/auth.js';
+import {asyncRoute,HttpError} from '../lib/errors.js';
+const router=Router();router.use(requireAuth);
+router.get('/blocks',asyncRoute(async(req,res)=>{const rows=await UserBlock.find({blockerId:req.user.id}).select('blockedId');res.json({ids:rows.map(x=>String(x.blockedId))});}));
+router.post('/blocks/:id',asyncRoute(async(req,res)=>{if(req.params.id===req.user.id)throw new HttpError(400,'You cannot block yourself.');if(!await User.exists({_id:req.params.id}))throw new HttpError(404,'User not found.');await UserBlock.updateOne({blockerId:req.user.id,blockedId:req.params.id},{$setOnInsert:{blockerId:req.user.id,blockedId:req.params.id}},{upsert:true});res.status(201).json({blocked:true});}));
+router.delete('/blocks/:id',asyncRoute(async(req,res)=>{await UserBlock.deleteOne({blockerId:req.user.id,blockedId:req.params.id});res.json({blocked:false});}));
+router.post('/reports',asyncRoute(async(req,res)=>{const parsed=z.object({targetType:z.enum(['user','request']),targetId:z.string().regex(/^[a-f\d]{24}$/i),reason:z.enum(['fake profile','harassment','spam','misleading information','other']),details:z.string().trim().max(1000).optional().default('')}).safeParse(req.body);if(!parsed.success)throw new HttpError(400,'Choose a report reason.');const {targetType,targetId}=parsed.data;let target;if(targetType==='user')target=await User.findOne({_id:targetId,role:{$in:['student','referrer']}});else {target=await ReferralRequest.findById(targetId);if(target&&!target.studentId.equals(req.user.id)&&!target.referrerId.equals(req.user.id)&&req.user.role!=='admin')throw new HttpError(404,'Request not found.');}if(!target)throw new HttpError(404,'Report target not found.');const report=await ModerationReport.create({...parsed.data,reporterId:req.user.id});res.status(201).json({id:report.id,status:report.status});}));
+export default router;
