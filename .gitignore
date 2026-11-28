@@ -6,3 +6,4 @@ dist/
 coverage/
 *.log
 server/private-uploads/
+server/profile-media/

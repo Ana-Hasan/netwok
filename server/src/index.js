@@ -1,4 +1,6 @@
 import express from 'express';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import cors from 'cors';
 import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
@@ -19,10 +21,13 @@ import { errorHandler } from './lib/errors.js';
 import { reconcileRequestCounters, startRequestScheduler } from './jobs/requestScheduler.js';
 
 const app = express();
+const serverRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const profileMediaRoot = process.env.PROFILE_MEDIA_DIR ? (path.isAbsolute(process.env.PROFILE_MEDIA_DIR) ? process.env.PROFILE_MEDIA_DIR : path.resolve(serverRoot, '..', process.env.PROFILE_MEDIA_DIR)) : path.join(serverRoot, 'profile-media');
 app.disable('x-powered-by');
 app.use(helmet());
 app.use(cors({ origin: config.clientUrl, credentials: true }));
 app.use(express.json({ limit: '8mb' }));
+app.use('/api/media/profiles', express.static(profileMediaRoot, { maxAge: '1y', immutable: true, fallthrough: false, setHeaders: (res) => res.setHeader('Cache-Control', 'public, max-age=31536000, immutable') }));
 app.use(cookieParser());
 app.use('/api/auth', rateLimit({ windowMs: 15 * 60 * 1000, limit: 100, standardHeaders: 'draft-7', legacyHeaders: false }));
 app.use('/api/auth/login', rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: 'draft-7', legacyHeaders: false, message: { error: 'Too many sign-in attempts. Try again in 15 minutes.' } }));

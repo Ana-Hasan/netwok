@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "node --watch src/index.js",
     "start": "node src/index.js",
-    "seed": "node src/scripts/seed.js"
+    "seed": "node src/scripts/seed.js",
+    "admin:reset": "node src/scripts/resetAdminPassword.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

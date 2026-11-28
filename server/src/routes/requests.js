@@ -46,7 +46,6 @@ async function releaseCounter(userId,field){await RequestCounter.updateOne({user
 async function auditAndNotify(request,from,to,actor,actorRole,note,title,message,type='statusChange'){
   const target=actorRole==='student'?request.referrerId:request.studentId;
   await notify(target,type,title,message,request.id).catch((error)=>console.error('[notifications]',error));
-  return at;
 }
 async function transition(request,allowed,next,actor,actorRole,{note='',set={},unsetActive=false}={}){
   if(!allowed.includes(request.status))throw new HttpError(409,`This request can’t move from ${request.status}.`);
@@ -54,7 +53,7 @@ async function transition(request,allowed,next,actor,actorRole,{note='',set={},u
   if(unsetActive)update.$unset={activeJobKey:''};
   const changed=await ReferralRequest.findOneAndUpdate({_id:request.id,status:request.status},update,{new:true});
   if(!changed)throw new HttpError(409,'This request changed while you were reviewing it. Refresh and try again.');
-  await RequestAudit.create({requestId:request.id,from:request.status,to:next,by:actor?.id||null,actorRole,note});
+  await RequestAudit.create({requestId:request.id,from:request.status,to:next,by:actor?.id||null,actorRole,note}).catch((error)=>console.error('[request-audit]',error));
   return changed;
 }
 async function assertParticipant(request,user){if(!request||(!request.studentId.equals(user.id)&&!request.referrerId.equals(user.id)))throw new HttpError(404,'Request not found.');}
@@ -65,7 +64,7 @@ async function enrich(request,{full=false}={}){
     Profile.findOne({userId:request.studentId}),Profile.findOne({userId:request.referrerId})
   ]);
   const base=requestBody(request);
-  return {...base,student:student?{id:student.id,name:student.name,profile:full?(studentProfile?.data||{}):{headline:studentProfile?.data?.headline,college:studentProfile?.data?.college,branch:studentProfile?.data?.branch,graduationYear:studentProfile?.data?.graduationYear,projects:(studentProfile?.data?.projects||[]).slice(0,2),skills:studentProfile?.data?.skills||{}}}:null,referrer:referrer?{id:referrer.id,name:referrer.name}:null,studentProfileStrength:profileScore(studentProfile?.data||{}),resumeAvailable:Boolean(request.resumeFilename||studentProfile?.resume?.filename)};
+  return {...base,student:student?{id:student.id,name:student.name,photoUrl:studentProfile?.data?.photoUrl||'',profile:full?(studentProfile?.data||{}):{headline:studentProfile?.data?.headline,college:studentProfile?.data?.college,branch:studentProfile?.data?.branch,graduationYear:studentProfile?.data?.graduationYear,photoUrl:studentProfile?.data?.photoUrl||'',projects:(studentProfile?.data?.projects||[]).slice(0,2),skills:studentProfile?.data?.skills||{}}}:null,referrer:referrer?{id:referrer.id,name:referrer.name}:null,studentProfileStrength:profileScore(studentProfile?.data||{}),resumeAvailable:Boolean(request.resumeFilename||studentProfile?.resume?.filename)};
 }
 
 router.get('/eligibility/:referrerId',requireRole('student'),asyncRoute(async(req,res)=>{
@@ -142,6 +141,7 @@ router.get('/:id',asyncRoute(async(req,res)=>{
 router.post('/:id/accept',requireRole('referrer'),asyncRoute(async(req,res)=>{
   const request=await ReferralRequest.findOne({_id:req.params.id,referrerId:req.user.id});if(!request)throw new HttpError(404,'Request not found.');
   if(!req.user.referrerApprovedAt)throw new HttpError(403,'Referrer approval is required.');
+  if(!openStatuses.includes(request.status))throw new HttpError(409,`This request can’t be accepted from ${request.status}.`);
   const profile=await Profile.findOne({userId:req.user.id});if((profile?.data?.availability||'accepting')!=='accepting')throw new HttpError(409,'Your availability is paused.');
   const cap=Number(profile?.data?.monthlyCap)||5;const slot=await reserveMonthlySlot(req.user.id,cap);if(!slot)throw new HttpError(409,'Your monthly referral cap is full.');
   let changed;try{changed=await transition(request,openStatuses,'accepted',req.user,'referrer',{set:{acceptedAt:new Date(),respondedAt:request.respondedAt||new Date()},note:'Accepted'});}catch(error){await releaseMonthlySlot(req.user.id);throw error;}

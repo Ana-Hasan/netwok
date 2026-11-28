@@ -8,6 +8,7 @@
     "dev:db": "docker compose up -d mongo",
     "dev:server": "npm --workspace server run dev",
     "dev:client": "npm --workspace client run dev",
+    "admin:reset": "npm --workspace server run admin:reset",
     "seed": "npm --workspace server run seed",
     "build": "npm --workspace client run build",
     "start": "npm --workspace server start"

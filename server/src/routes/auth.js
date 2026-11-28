@@ -52,6 +52,7 @@ router.post('/signup', asyncRoute(async (req, res) => {
     if (input.companyEmail && input.companyEmail.split('@')[1] === 'gmail.com') throw new HttpError(400, 'Use a company email address, or verify with LinkedIn.');
   }
   const user = await User.create({ name: input.name, email: input.email, passwordHash: await bcrypt.hash(input.password, 12), role: input.role, companyEmail: input.companyEmail || '', linkedinUrl: input.linkedinUrl || '' });
+  if (user.role === 'referrer') await Profile.updateOne({ userId: user.id }, { $setOnInsert: { userId: user.id, role: 'referrer', data: { availability: 'accepting', monthlyCap: 5 } } }, { upsert: true });
   const token = await issueOneTimeToken(user, 'verify-email');
   await mailer.sendVerification({ to: user.email, url: `${config.clientUrl}/verify-email?token=${token}` });
   if (user.companyEmail) {

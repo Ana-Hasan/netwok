@@ -23,6 +23,7 @@ router.patch('/referrers/:id', asyncRoute(async (req, res) => {
   if (action === 'approve' && !user.emailVerifiedAt) throw new HttpError(400, 'The referrer must verify their email first.');
   if (action === 'approve' && !user.companyEmailVerifiedAt && !user.linkedinUrl) throw new HttpError(400, 'The referrer must verify a company email or provide a LinkedIn profile.');
   const newlyApproved = action === 'approve' && !user.referrerApprovedAt;
+  if (action === 'approve') await Profile.updateOne({ userId: user.id }, { $setOnInsert: { userId: user.id, role: 'referrer', data: { availability: 'accepting', monthlyCap: 5 } } }, { upsert: true });
   user.referrerApprovedAt = action === 'approve' ? new Date() : null;
   user.referrerRejectedAt = action === 'reject' ? new Date() : null;
   await user.save();
