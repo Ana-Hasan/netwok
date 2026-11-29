@@ -23,7 +23,7 @@ function App() {
   useEffect(() => { document.documentElement.dataset.theme = theme; localStorage.setItem('netwok-theme', theme); }, [theme]);
   const auth = useMemo(() => ({ user, setUser, theme, setTheme, ready }), [user, theme, ready]);
   return <Auth.Provider value={auth}><ToastProvider><Routes>
-    <Route path="/" element={<Guest><LandingPage /></Guest>} /><Route path="/login" element={<Guest><Login /></Guest>} /><Route path="/signup" element={<Guest><Signup /></Guest>} />
+    <Route path="/" element={<LandingPage />} /><Route path="/login" element={<Guest><Login /></Guest>} /><Route path="/signup" element={<Guest><Signup /></Guest>} />
     <Route path="/forgot-password" element={<Guest><ForgotPassword /></Guest>} /><Route path="/reset-password" element={<Guest><ResetPassword /></Guest>} />
     <Route path="/verify-email" element={<VerifyEmail />} />
     <Route path="/*" element={<Protected><Shell /></Protected>} />

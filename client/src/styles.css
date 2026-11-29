@@ -237,3 +237,25 @@ body{background:var(--bg);color:var(--ink)}
 :root .auth-aside .aside-shape{border-color:rgba(148,38,49,.22)!important}
 :root .art-check,:root .auth-aside .brand-mark{background:var(--orange)!important;color:#fff!important}
 :root[data-theme=dark] .auth-aside .brand-mark{background:#080808!important;color:var(--orange-bright)!important}
+
+/* Remove the last orange/brown discovery-card accents */
+:root[data-theme=dark]{--orange:#c3323d;--orange-bright:#d3444e;--green:#c3323d}
+.recommend-section{background:var(--surface)!important;border-color:var(--line)!important}
+:root[data-theme=dark] .recommend-section{background:#111!important;border-color:#383033!important}
+.profile-heading-card,:root .strength-card,:root .referrer-directory-card,:root .inbox-request-card{border-top-color:var(--line)!important}
+.referrer-directory-card:hover{border-color:var(--orange)!important}
+:root[data-theme=dark] .referrer-directory-card:hover{border-color:var(--orange)!important}
+
+/* Public profiles show only information the owner has added */
+.public-profile .profile-section:has(.profile-empty),
+.public-profile .profile-info-card:has(.profile-card-empty),
+.public-profile .profile-info-card:has(.aside-tags:empty),
+.public-profile .profile-info-card:has(.company-line:empty){display:none!important}
+.public-profile .profile-headline:empty{display:none}
+/* Keep profile covers and track-record accents within the red/cream/black palette */
+:root .profile-cover:not(.has-banner){background:linear-gradient(120deg,#45171c,#67262c)!important;border-top-color:var(--orange)!important}
+:root[data-theme=dark] .profile-cover:not(.has-banner){background:linear-gradient(120deg,#080808,#211416)!important}
+:root .trust-metrics b,:root .profile-meta svg,:root .profile-heading-overline,:root .profile-verified-mark,:root .record-icon,:root .trust-signals-heading>span,:root .trust-outcomes .helpful-chip,:root .trust-cap{color:var(--orange)!important}
+:root .trust-signals-card,:root .trust-cap{border-color:var(--line)!important}
+:root .trust-cap,:root .trust-outcomes .helpful-chip{background:var(--green-soft)!important}
+:root[data-theme=dark] .trust-cap.paused,:root[data-theme=dark] .trust-cap.offline,:root[data-theme=dark] .trust-cap.cap-reached{background:var(--surface-soft)!important;color:var(--muted)!important}
